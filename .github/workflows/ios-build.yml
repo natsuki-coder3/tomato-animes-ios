@@ -37,51 +37,37 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      - name: Install expect for automation
-        run: brew install expect
-
-      - name: Configure EAS Credentials locally (macOS runner)
+      - name: Restore iOS credentials from base64 secrets
+        if: env.IOS_DIST_CERT_BASE64 != '' && env.IOS_DIST_KEY_BASE64 != '' && env.IOS_PROV_PROFILE_BASE64 != ''
         run: |
-          # Create expect script to automate credentials setup on macOS
-          cat > /tmp/setup_credentials.exp << 'EXPECT_EOF'
-          spawn eas credentials:configure-build --platform ios --profile development
-          expect "Do you want to log in to your Apple account?"
-          send "y\r"
-          expect "Apple ID:"
-          send "$env(APPLE_ID)\r"
-          expect "Password:"
-          send "$env(APPLE_PASSWORD)\r"
+          set -euo pipefail
 
-          # Wait for either success or failure
-          expect {
-            "Invalid username and password combination" {
-              puts "\n❌ ERRO: App-specific password incorreto!"
-              puts "Vá em https://appleid.apple.com → App-Specific Passwords"
-              puts "Crie um NOVO para miguelima926@gmail.com e atualize o secret APPLE_PASSWORD"
-              exit 1
-            }
-            "Saving Apple ID password to the local Keychain" {
-              # Login OK, continua
-              expect "Team:"
-              send "\r"
-              expect "Distribution:"
-              send "internal\r"
-              expect eof
-            }
-            timeout {
-              puts "\n❌ TIMEOUT: EAS não respondeu como esperado"
-              exit 1
-            }
-          }
-          EXPECT_EOF
+          # Decode base64 credentials
+          echo "${{ secrets.IOS_DIST_CERT_BASE64 }}" | base64 -d > /tmp/dist.p12
+          echo "${{ secrets.IOS_DIST_KEY_BASE64 }}" | base64 -d > /tmp/dist.key.p12
+          echo "${{ secrets.IOS_PROV_PROFILE_BASE64 }}" | base64 -d > /tmp/profile.mobileprovision
 
-          APPLE_ID="${{ secrets.APPLE_ID }}" APPLE_PASSWORD="${{ secrets.APPLE_PASSWORD }}" expect /tmp/setup_credentials.exp
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          # Import certificate to keychain
+          security create-keychain -p "" build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p "" build.keychain
+          security import /tmp/dist.p12 -k build.keychain -P "" -T /usr/bin/codesign
+          security import /tmp/dist.key.p12 -k build.keychain -P "" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "" build.keychain
 
-      - name: Run EAS Build locally
+          # Install provisioning profile
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp /tmp/profile.mobileprovision ~/Library/MobileDevice/Provisioning\ Profiles/
+
+          echo "✅ Credenciais iOS restauradas do base64"
+
+      - name: Verify credentials restored
+        if: env.IOS_DIST_CERT_BASE64 != '' && env.IOS_DIST_KEY_BASE64 != '' && env.IOS_PROV_PROFILE_BASE64 != ''
+        run: |
+          security find-identity -v -p codesigning build.keychain
+          ls -la ~/Library/MobileDevice/Provisioning\ Profiles/
+
+      - name: Run EAS Build locally (with frozen credentials)
         run: |
           eas build --platform ios --profile ${{ github.event.inputs.profile }} --local --non-interactive --freeze-credentials
         env:
