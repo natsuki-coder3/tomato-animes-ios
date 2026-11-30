@@ -72,6 +72,7 @@ jobs:
           eas build --platform ios --profile ${{ github.event.inputs.profile }} --local --non-interactive --freeze-credentials
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_NO_VCS: 1
 
       - name: Upload IPA as artifact
         uses: actions/upload-artifact@v4
