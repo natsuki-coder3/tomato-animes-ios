@@ -1,0 +1,16 @@
+{
+  "name": "Tomato Animes iOS",
+  "image": "mcr.microsoft.com/devcontainers/universal:macos",
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["SETUP_CREDENTIALS_CODESPACE.md"]
+    }
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "20"
+    }
+  },
+  "postCreateCommand": "npm ci --ignore-scripts 2>/dev/null || true",
+  "remoteUser": "codespace"
+}
