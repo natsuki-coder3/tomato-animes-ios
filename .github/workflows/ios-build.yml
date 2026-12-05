@@ -33,18 +33,56 @@ jobs:
       - name: Install app dependencies
         run: npm ci
 
-      - name: Build signed preview IPA
+      - name: Prepare the Xcode project
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EAS_NO_VCS: '1'
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'
         run: |
           set -euo pipefail
-          : "${EXPO_TOKEN:?Set the EXPO_TOKEN repository secret}"
-          npx --yes eas-cli build --platform ios --profile preview --local --non-interactive --output TomatoAnimes.ipa
+          shopt -s nullglob
+          projects=(ios/*.xcodeproj/project.pbxproj)
+          if (( ${#projects[@]} == 0 )); then
+            npx --no-install expo prebuild --platform ios --clean --no-install
+          fi
+          pod install --project-directory=ios
+
+      - name: Archive for iPhone
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          workspaces=(ios/*.xcworkspace)
+          if (( ${#workspaces[@]} != 1 )); then
+            echo "::error::Expected one iOS app workspace after CocoaPods installation."
+            exit 1
+          fi
+          workspace="${workspaces[0]}"
+          scheme="$(basename "$workspace" .xcworkspace)"
+          xcodebuild archive \
+            -workspace "$workspace" \
+            -scheme "$scheme" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/TomatoAnimes.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package IPA for AltStore
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          apps=("$RUNNER_TEMP/TomatoAnimes.xcarchive/Products/Applications/"*.app)
+          if (( ${#apps[@]} != 1 )); then
+            echo "::error::Expected one iPhone app in the Xcode archive."
+            exit 1
+          fi
+          staging="$(mktemp -d "$RUNNER_TEMP/ipa.XXXXXX")"
+          mkdir "$staging/Payload"
+          ditto "${apps[0]}" "$staging/Payload/$(basename "${apps[0]}")"
+          ditto -c -k --keepParent "$staging/Payload" "$GITHUB_WORKSPACE/TomatoAnimes.ipa"
+          unzip -tq "$GITHUB_WORKSPACE/TomatoAnimes.ipa"
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: tomato-ios-preview
+          name: tomato-ios-altstore
           path: TomatoAnimes.ipa
           if-no-files-found: error

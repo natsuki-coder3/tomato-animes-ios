@@ -4,10 +4,14 @@
  */
 
 // import 'dotenv/config'; // TEMP: comentado para build:configure
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 export default ({ config }) => {
   const isProduction = process.env.NODE_ENV === 'production';
   const isPreview = process.env.EAS_BUILD_PROFILE === 'preview';
+  const hasFile = (file) => existsSync(resolve(__dirname, file));
+  const hasNativeGlass = hasFile('src/components/glass/native/LiquidGlass.podspec');
 
   return {
     ...config,
@@ -16,10 +20,10 @@ export default ({ config }) => {
       slug: 'tomato-animes',
       version: '1.6.1',
       orientation: 'portrait',
-      icon: './assets/icon.png',
+      ...(hasFile('assets/icon.png') && { icon: './assets/icon.png' }),
       userInterfaceStyle: 'automatic',
       splash: {
-        image: './assets/splash.png',
+        ...(hasFile('assets/splash.png') && { image: './assets/splash.png' }),
         resizeMode: 'contain',
         backgroundColor: '#000000',
       },
@@ -167,13 +171,13 @@ export default ({ config }) => {
             },
           },
         ],
-        [
+        ...(hasNativeGlass ? [[
           './src/components/glass/native/expo-plugin.js',
           {
             moduleName: 'LiquidGlass',
             swiftVersion: '5.9',
           },
-        ],
+        ]] : []),
         '@react-native-firebase/app',
         [
           'expo-av',

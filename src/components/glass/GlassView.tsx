@@ -10,6 +10,7 @@ import {
   Platform,
   requireNativeComponent,
   UIManager,
+  UIManager,
   findNodeHandle,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
@@ -27,7 +28,7 @@ interface GlassViewProps extends GlassStyleOptions {
   pointerEvents?: 'box-none' | 'none' | 'box-only' | 'auto';
 }
 
-const NativeGlassView = Platform.OS === 'ios'
+const NativeGlassView = Platform.OS === 'ios' && UIManager.getViewManagerConfig('GlassEffectView')
   ? requireNativeComponent('GlassEffectView', {
       onlyEvents: ['onTouchStart', 'onTouchEnd', 'onTouchCancel'],
     })
