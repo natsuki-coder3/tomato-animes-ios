@@ -36,6 +36,7 @@ export default ({ config }) => {
       ios: {
         supportsTablet: true,
         bundleIdentifier: 'com.migue.tomatoanimes',
+        googleServicesFile: './GoogleService-Info.plist',
         buildNumber: '105',
         deploymentTarget: '17.0',
         infoPlist: {
@@ -85,6 +86,7 @@ export default ({ config }) => {
           backgroundColor: '#000000',
         },
         package: 'com.tomatos.clientapp',
+        googleServicesFile: './google-services.json',
         versionCode: 105,
         versionName: '1.6.1',
         minSdkVersion: 24,
@@ -172,17 +174,7 @@ export default ({ config }) => {
             swiftVersion: '5.9',
           },
         ],
-        [
-          '@react-native-firebase/app',
-          {
-            ios: {
-              googleServicesFile: './GoogleService-Info.plist',
-            },
-            android: {
-              googleServicesFile: './google-services.json',
-            },
-          },
-        ],
+        '@react-native-firebase/app',
         [
           'expo-av',
           {
