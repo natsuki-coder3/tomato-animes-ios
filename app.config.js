@@ -12,6 +12,7 @@ export default ({ config }) => {
   const isPreview = process.env.EAS_BUILD_PROFILE === 'preview';
   const hasFile = (file) => existsSync(resolve(__dirname, file));
   const hasNativeGlass = hasFile('src/components/glass/native/LiquidGlass.podspec');
+  const skipIosFirebase = process.env.TOMATO_SKIP_IOS_FIREBASE === '1';
 
   return {
     ...config,
@@ -40,7 +41,7 @@ export default ({ config }) => {
       ios: {
         supportsTablet: true,
         bundleIdentifier: 'com.migue.tomatoanimes',
-        googleServicesFile: './GoogleService-Info.plist',
+        ...(!skipIosFirebase && { googleServicesFile: './GoogleService-Info.plist' }),
         buildNumber: '105',
         deploymentTarget: '17.0',
         infoPlist: {
@@ -178,7 +179,7 @@ export default ({ config }) => {
             swiftVersion: '5.9',
           },
         ]] : []),
-        '@react-native-firebase/app',
+        ...(!skipIosFirebase ? ['@react-native-firebase/app'] : []),
         [
           'expo-av',
           {

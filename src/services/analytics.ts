@@ -4,6 +4,7 @@
  */
 
 import analytics from '@react-native-firebase/analytics';
+import firebase from '@react-native-firebase/app';
 import crashlytics from '@react-native-firebase/crashlytics';
 import { AppRegistry } from 'react-native';
 
@@ -103,7 +104,7 @@ class AnalyticsService {
   }
 
   async initialize() {
-    if (this.initialized) return;
+    if (this.initialized || !this.hasFirebaseApp()) return;
 
     try {
       // Enable analytics collection
@@ -131,15 +132,21 @@ class AnalyticsService {
   }
 
   async setUserId(userId: string) {
+    if (!this.hasFirebaseApp()) return;
+
     await analytics().setUserId(userId);
     await crashlytics().setUserId(userId);
   }
 
   async setUserProperty(name: string, value: string) {
+    if (!this.hasFirebaseApp()) return;
+
     await analytics().setUserProperty(name, value);
   }
 
   async logEvent(eventName: EventName, params?: EventParams) {
+    if (!this.hasFirebaseApp()) return;
+
     try {
       const eventParams = {
         ...params,
@@ -162,6 +169,8 @@ class AnalyticsService {
   }
 
   async logScreenView(screenName: string, screenClass?: string) {
+    if (!this.hasFirebaseApp()) return;
+
     const params = {
       screen_name: screenName,
       screen_class: screenClass || screenName,
@@ -180,6 +189,8 @@ class AnalyticsService {
   }
 
   async logError(error: Error, context?: Record<string, any>) {
+    if (!this.hasFirebaseApp()) return;
+
     try {
       await crashlytics().recordError(error);
 
@@ -199,6 +210,10 @@ class AnalyticsService {
     } catch (e) {
       console.warn('[Analytics] Failed to log error:', e);
     }
+  }
+
+  private hasFirebaseApp(): boolean {
+    return firebase.apps.some((app) => app.name === '[DEFAULT]');
   }
 
   async logPurchase(productId: string, price: number, currency: string = 'BRL', quantity: number = 1) {
