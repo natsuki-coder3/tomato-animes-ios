@@ -1,65 +1,50 @@
-name: iOS Build (EAS Local)
+name: Build iOS IPA
 
 on:
   workflow_dispatch:
-    inputs:
-      profile:
-        description: 'Build profile'
-        required: true
-        default: 'preview'
-        type: choice
-        options:
-          - development
-          - preview
-          - production
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    name: Build iOS on macOS (Local)
     runs-on: macos-latest
     timeout-minutes: 60
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
+          cache: npm
 
-      - name: Install EAS CLI
-        run: npm install -g eas-cli
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Prepare iOS Firebase configuration
+      - name: Configure Firebase for iOS
         env:
-          GOOGLE_SERVICE_INFO_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+          FIREBASE_PLIST_BASE64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
         run: |
           set -euo pipefail
           if [[ ! -f GoogleService-Info.plist ]]; then
-            : "${GOOGLE_SERVICE_INFO_PLIST_BASE64:?Set GOOGLE_SERVICE_INFO_PLIST_BASE64 for the iOS Firebase app}"
-            printf '%s' "$GOOGLE_SERVICE_INFO_PLIST_BASE64" | base64 -D > GoogleService-Info.plist
+            : "${FIREBASE_PLIST_BASE64:?Set the GOOGLE_SERVICE_INFO_PLIST_BASE64 repository secret}"
+            printf '%s' "$FIREBASE_PLIST_BASE64" | base64 -D > GoogleService-Info.plist
           fi
           plutil -lint GoogleService-Info.plist
 
-      - name: Run EAS Build locally
+      - name: Install app dependencies
+        run: npm ci
+
+      - name: Build signed preview IPA
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_NO_VCS: '1'
         run: |
           set -euo pipefail
-          : "${EXPO_TOKEN:?Set EXPO_TOKEN for the linked EAS project}"
-          eas build --platform ios --profile "$BUILD_PROFILE" --local --non-interactive --output TomatoAnimes.ipa
-        env:
-          BUILD_PROFILE: ${{ inputs.profile }}
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EAS_NO_VCS: 1
+          : "${EXPO_TOKEN:?Set the EXPO_TOKEN repository secret}"
+          npx --yes eas-cli build --platform ios --profile preview --local --non-interactive --output TomatoAnimes.ipa
 
-      - name: Upload IPA as artifact
+      - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: tomato-ios-${{ github.event.inputs.profile }}
+          name: tomato-ios-preview
           path: TomatoAnimes.ipa
           if-no-files-found: error
-          retention-days: 30
