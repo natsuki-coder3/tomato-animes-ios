@@ -67,14 +67,6 @@ export type { GlassToastProps, GlassToastRef, GlassAlertProps, GlassTooltipProps
 export { GlassPlayerControls } from './GlassPlayerControls';
 export type { GlassPlayerControlsProps, PlayerControlsRef, PlayerState, SubtitleTrack, AudioTrack } from './GlassPlayerControls';
 
-// Native Module
-export { GlassEffectView } from './native/GlassEffectView';
-export type { } from './native/GlassEffectView';
-
-// Shaders
-export { useGlassShader, GlassShaderView, GlassContainer } from './shaders/glass.skia';
-export type { GlassShaderProps, GlassShaderUniforms, GlassShaderViewProps, GlassContainerProps } from './shaders/glass.skia';
-
 // Re-export commonly used types
 export type {
   GlassElevation,

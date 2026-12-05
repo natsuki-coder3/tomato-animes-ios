@@ -195,7 +195,6 @@ export default ({ config }) => {
       extra: {
         liquidGlass: {
           useNativeBlur: true,
-          useSkiaFallback: true,
           defaultElevation: 'surface',
           animationDuration: 250,
           respectReduceTransparency: true,
