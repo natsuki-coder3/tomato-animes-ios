@@ -1,0 +1,11 @@
+diff --git a/node_modules/expo-localization/ios/LocalizationModule.swift b/node_modules/expo-localization/ios/LocalizationModule.swift
+--- a/node_modules/expo-localization/ios/LocalizationModule.swift
++++ b/node_modules/expo-localization/ios/LocalizationModule.swift
+@@ -123,5 +123,7 @@
+       return "roc"
+     case .iso8601:
+       return "iso8601"
++    default:
++      return "iso8601"
+     }
+   }
